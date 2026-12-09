@@ -20,12 +20,15 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Install dependencies
         run: npm install
 
-      - name: Prepare www directory
+      - name: Install system tools
+        run: sudo apt-get update && sudo apt-get install -y zip
+
+      - name: Prepare web and www directories
         run: |
           mkdir -p www web/js scripts assets
           for f in index.html manifest.json sw.js _headers style.css privacy.html delete-account.html icon-*.png; do
@@ -61,7 +64,7 @@ jobs:
       - name: Prepare OTA update bundle
         run: |
           mkdir -p ota-dist
-          zip -r ota-dist/update.zip www/*
+          (cd www && zip -r ../ota-dist/update.zip .)
           VERSION_CODE="1.0.${GITHUB_RUN_NUMBER}"
           cat <<EOF > ota-dist/version.json
           {
