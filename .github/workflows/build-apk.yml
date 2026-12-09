@@ -1,0 +1,68 @@
+name: Build APK & OTA Update
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare OTA update bundle
+        run: |
+          mkdir -p ota-dist
+          zip -r ota-dist/update.zip web/*
+          VERSION_CODE="1.0.${GITHUB_RUN_NUMBER}"
+          cat <<EOF > ota-dist/version.json
+          {
+            "version": "${VERSION_CODE}",
+            "url": "https://waqt-elmozakra.pages.dev/update.zip"
+          }
+          EOF
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: waqt-elmozakra-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload OTA update artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: waqt-update
+          path: ota-dist/
