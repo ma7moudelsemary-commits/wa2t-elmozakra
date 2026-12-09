@@ -25,6 +25,24 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Prepare www directory
+        run: |
+          mkdir -p www web/js scripts assets
+          for f in index.html manifest.json sw.js _headers style.css privacy.html delete-account.html icon-*.png; do
+            [ -f "$f" ] && mv "$f" web/
+          done
+          for f in *.js; do
+            case "$f" in
+              android-permissions.js) [ -f "$f" ] && mv "$f" scripts/ ;;
+              prepare-www.js) [ -f "$f" ] && mv "$f" scripts/ ;;
+              *) [ -f "$f" ] && mv "$f" web/js/ ;;
+            esac
+          done
+          for f in icon-only.png icon-foreground.png; do
+            [ -f "$f" ] && mv "$f" assets/
+          done
+          cp -r web/* www/
+
       - name: Add Android platform if missing
         run: |
           if [ ! -d "android" ]; then
@@ -43,7 +61,7 @@ jobs:
       - name: Prepare OTA update bundle
         run: |
           mkdir -p ota-dist
-          zip -r ota-dist/update.zip web/*
+          zip -r ota-dist/update.zip www/*
           VERSION_CODE="1.0.${GITHUB_RUN_NUMBER}"
           cat <<EOF > ota-dist/version.json
           {
