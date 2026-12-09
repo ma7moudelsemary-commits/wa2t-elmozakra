@@ -41,7 +41,7 @@ jobs:
               *) [ -f "$f" ] && mv "$f" web/js/ ;;
             esac
           done
-          for f in icon-only.png icon-foreground.png; do
+          for f in icon-only.png icon-foreground.png icon.png; do
             [ -f "$f" ] && mv "$f" assets/
           done
           cp -r web/* www/
@@ -54,6 +54,12 @@ jobs:
 
       - name: Sync Capacitor Android
         run: npx cap sync android
+
+      - name: Generate Android icons
+        run: |
+          if [ -f "assets/icon.png" ]; then
+            npx --yes @capacitor/assets generate --android
+          fi
 
       - name: Build Debug APK
         run: |
